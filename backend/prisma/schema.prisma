@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================================================
+// better-auth core tables (generated shape, hand-maintained)
+// https://better-auth.com/docs/adapters/prisma
+// =========================================================
+
+model User {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  emailVerified   Boolean   @default(false)
+  image           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // better-auth "username" plugin fields
+  username        String?   @unique
+  displayUsername String?
+
+  // ---- Casino domain fields (additionalFields on the better-auth user) ----
+  balance         Decimal   @default(1000) @db.Decimal(14, 2)
+  lastRechargeAt  DateTime?
+  birthDate       DateTime?
+
+  sessions        Session[]
+  accounts        Account[]
+  rounds          GameRound[]
+  transactions    Transaction[]
+  blackjackHands  BlackjackHand[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}
+
+// =========================================================
+// Casino domain
+// =========================================================
+
+enum GameCode {
+  DICE
+  SLOTS
+  BLACKJACK
+}
+
+enum RoundResult {
+  WIN
+  LOSE
+  PUSH
+  BLACKJACK
+}
+
+enum TransactionType {
+  WELCOME_BONUS
+  GAME_BET
+  GAME_PAYOUT
+  DAILY_RECHARGE
+}
+
+enum BlackjackHandStatus {
+  IN_PROGRESS
+  FINISHED
+}
+
+/// One finished round of any game (dice roll, slot spin, finished blackjack hand).
+/// `detail` stores the game-specific payload (dice roll, reels, cards) so we don't
+/// need one join table per game.
+model GameRound {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game           GameCode
+  betAmount      Decimal       @db.Decimal(14, 2)
+  payout         Decimal       @db.Decimal(14, 2)
+  profitLoss     Decimal       @db.Decimal(14, 2)
+  result         RoundResult
+  detail         Json
+
+  // Provably-fair audit trail
+  serverSeedHash String
+  serverSeed     String
+  clientSeed     String
+  nonce          Int
+
+  transactions   Transaction[]
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@map("game_round")
+}
+
+/// Ledger of every balance movement. Source of truth for the wallet history screen.
+model Transaction {
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            TransactionType
+  amount          Decimal         @db.Decimal(14, 2)
+  previousBalance Decimal         @db.Decimal(14, 2)
+  newBalance      Decimal         @db.Decimal(14, 2)
+  description     String
+  roundId         String?
+  round           GameRound?      @relation(fields: [roundId], references: [id])
+  createdAt       DateTime        @default(now())
+
+  @@index([userId, createdAt])
+  @@map("transaction")
+}
+
+/// A blackjack hand in progress. Holds a pre-shuffled, seeded deck so hit/stand/double
+/// keep drawing from the same fair, non-repeating shoe. serverSeed is only exposed to
+/// the client once the hand is FINISHED (revealing it early would let a player predict
+/// upcoming cards).
+model BlackjackHand {
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  betAmount      Decimal             @db.Decimal(14, 2)
+  deck           Int[]
+  drawIndex      Int                 @default(4)
+  playerHand     Int[]
+  dealerHand     Int[]
+  doubledDown    Boolean             @default(false)
+  serverSeedHash String
+  serverSeed     String
+  clientSeed     String
+  nonce          Int
+  status         BlackjackHandStatus @default(IN_PROGRESS)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([userId, status])
+  @@map("blackjack_hand")
+}

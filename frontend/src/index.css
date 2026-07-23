@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Vibe Coders Casino — tema neón, portado del diseño original a
+   tokens de Tailwind v4 (@theme). Los mismos nombres de color que
+   ya existían (cyan/magenta/yellow/green) ahora son utilidades:
+   bg-cyan, text-magenta, border-yellow, shadow-glow-cyan, etc.
+   ============================================================ */
+@theme {
+  --color-void: #0a0414;
+  --color-panel: #150a26;
+  --color-panel-light: #1c0f33;
+
+  --color-cyan: #2de2e6;
+  --color-magenta: #ff2fd1;
+  --color-yellow: #f5d90a;
+  --color-green: #39ff6a;
+  --color-red: #ff4d6d;
+
+  --color-text-primary: #f4f0ff;
+  --color-text-muted: #9a8fc2;
+
+  --font-display: "Orbitron", "Segoe UI", sans-serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--color-text-primary);
+    background:
+      radial-gradient(circle at 15% 10%, #240f3d 0%, var(--color-void) 45%),
+      radial-gradient(circle at 85% 90%, #1a0a33 0%, var(--color-void) 55%),
+      var(--color-void);
+    background-attachment: fixed;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* ============================================================
+   Animaciones globales
+   ============================================================ */
+@keyframes vc-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vc-fade-in-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes vc-scale-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes vc-toast-in {
+  from { opacity: 0; transform: translateX(40px) scale(0.95); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes vc-toast-out {
+  from { opacity: 1; transform: translateX(0) scale(1); max-height: 100px; margin-bottom: 0.75rem; }
+  to { opacity: 0; transform: translateX(40px) scale(0.95); max-height: 0; margin-bottom: 0; }
+}
+@keyframes vc-pulse-glow {
+  0%, 100% { box-shadow: 0 0 16px rgba(255, 47, 209, 0.55); }
+  50% { box-shadow: 0 0 30px rgba(255, 47, 209, 0.9); }
+}
+@keyframes vc-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes vc-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-18px) rotate(3deg); }
+}
+@keyframes vc-flash-green {
+  0% { color: var(--color-green); text-shadow: 0 0 16px rgba(57, 255, 106, 0.9); }
+  100% { color: inherit; text-shadow: none; }
+}
+@keyframes vc-flash-red {
+  0% { color: var(--color-red); text-shadow: 0 0 16px rgba(255, 77, 109, 0.9); }
+  100% { color: inherit; text-shadow: none; }
+}
+@keyframes vc-confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(220px) rotate(360deg); opacity: 0; }
+}
+@keyframes vc-spin-cube {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@layer utilities {
+  .vc-animate-fade-in {
+    animation: vc-fade-in 0.45s ease both;
+  }
+  .vc-animate-fade-in-up {
+    animation: vc-fade-in-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .vc-animate-scale-in {
+    animation: vc-scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .vc-animate-toast-in {
+    animation: vc-toast-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .vc-animate-toast-out {
+    animation: vc-toast-out 0.25s ease both;
+  }
+  .vc-animate-pulse-glow {
+    animation: vc-pulse-glow 2.2s ease-in-out infinite;
+  }
+  .vc-animate-float {
+    animation: vc-float 6s ease-in-out infinite;
+  }
+  .vc-animate-flash-green {
+    animation: vc-flash-green 0.9s ease;
+  }
+  .vc-animate-flash-red {
+    animation: vc-flash-red 0.9s ease;
+  }
+  .vc-animate-spin-cube {
+    animation: vc-spin-cube 0.6s ease-in-out infinite;
+  }
+  .vc-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-panel-light) 25%,
+      rgba(255, 255, 255, 0.08) 50%,
+      var(--color-panel-light) 75%
+    );
+    background-size: 200% 100%;
+    animation: vc-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@layer components {
+  .vc-panel {
+    background: var(--color-panel);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .vc-glow-cyan {
+    box-shadow: 0 0 24px rgba(45, 226, 230, 0.35);
+    border-color: var(--color-cyan);
+  }
+  .vc-glow-magenta {
+    box-shadow: 0 0 24px rgba(255, 47, 209, 0.35);
+    border-color: var(--color-magenta);
+  }
+  .vc-glow-yellow {
+    box-shadow: 0 0 24px rgba(245, 217, 10, 0.35);
+    border-color: var(--color-yellow);
+  }
+
+  .vc-btn-cyan,
+  .vc-btn-magenta,
+  .vc-btn-yellow,
+  .vc-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold tracking-wide transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-95 disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:scale-100;
+  }
+  .vc-btn-cyan {
+    @apply text-void;
+    background: var(--color-cyan);
+    box-shadow: 0 0 16px rgba(45, 226, 230, 0.55);
+  }
+  .vc-btn-cyan:hover {
+    box-shadow: 0 0 26px rgba(45, 226, 230, 0.85);
+  }
+  .vc-btn-magenta {
+    @apply text-void;
+    background: var(--color-magenta);
+    box-shadow: 0 0 16px rgba(255, 47, 209, 0.55);
+  }
+  .vc-btn-magenta:hover {
+    box-shadow: 0 0 26px rgba(255, 47, 209, 0.85);
+  }
+  .vc-btn-yellow {
+    @apply text-void;
+    background: var(--color-yellow);
+    box-shadow: 0 0 16px rgba(245, 217, 10, 0.55);
+  }
+  .vc-btn-yellow:hover {
+    box-shadow: 0 0 26px rgba(245, 217, 10, 0.85);
+  }
+  .vc-btn-ghost {
+    @apply border border-white/15 bg-transparent text-text-primary transition-colors hover:border-white/40 hover:bg-white/5;
+  }
+
+  .vc-input {
+    @apply w-full rounded-md border border-white/10 bg-panel-light px-3 py-2.5 text-text-primary outline-none transition-colors focus:border-cyan;
+  }
+
+  .vc-label {
+    @apply mb-1.5 block text-xs uppercase tracking-wider text-text-muted;
+  }
+}
